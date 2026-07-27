@@ -20,6 +20,11 @@ const otpSchema = new mongoose.Schema(
       required: true,
     },
 
+    data: {
+      type: Object,
+      default: {},
+    },
+
     expiresAt: {
       type: Date,
       required: true,
@@ -31,6 +36,4 @@ const otpSchema = new mongoose.Schema(
   },
 );
 
-const OTP = mongoose.model("OTP", otpSchema);
-
-export default OTP;
+export default mongoose.model("OTP", otpSchema);
