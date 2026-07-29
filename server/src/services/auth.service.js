@@ -5,6 +5,7 @@ import bcrypt from "bcrypt";
 
 import generateOTP from "../utils/generateOTP.js";
 import { hashValue } from "../utils/hash.js";
+import { sendOTPEmail } from "./email.service.js";
 
 export const registerService = async (userData) => {
   const { name, email, password } = userData;
@@ -40,4 +41,11 @@ export const registerService = async (userData) => {
 
     expiresAt: new Date(Date.now() + 5 * 60 * 1000),
   });
+
+  await sendOTPEmail(email, otp);
+  return {
+    success: true,
+    statusCode: 200,
+    message: "OTP sent successfully",
+  };
 };

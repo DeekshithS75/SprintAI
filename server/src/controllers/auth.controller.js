@@ -1,6 +1,14 @@
+import { registerService } from "../services/auth.service.js";
+
 export const registerUser = async (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "Register API Working",
-  });
+  try {
+    const result = await registerService(req.body);
+
+    res.status(result.statusCode).json(result);
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
 };
