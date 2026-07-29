@@ -9,3 +9,12 @@ export const registerValidation = [
     .isLength({ min: 6 })
     .withMessage("Password must be at least 6 characters"),
 ];
+
+export const verifyEmailValidation = [
+  body("email").trim().isEmail().withMessage("Invalid email"),
+
+  body("otp")
+    .trim()
+    .isLength({ min: 6, max: 6 })
+    .withMessage("OTP must be 6 digits"),
+];
