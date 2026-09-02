@@ -54,7 +54,6 @@ export const registerService = async (userData) => {
 export const verifyEmailService = async (userData) => {
   const { email, otp } = userData;
 
-  // Find OTP document
   const otpDoc = await OTP.findOne({
     email,
     purpose: "REGISTER",
@@ -64,21 +63,18 @@ export const verifyEmailService = async (userData) => {
     throw new Error("OTP expired or not found");
   }
 
-  // Compare entered OTP with hashed OTP
   const isValidOTP = await compareValue(otp, otpDoc.otp);
 
   if (!isValidOTP) {
     throw new Error("Invalid OTP");
   }
 
-  // Check if user already exists
   const existingUser = await User.findOne({ email });
 
   if (existingUser) {
     throw new Error("User already exists");
   }
 
-  // Create verified user
   const user = await User.create({
     name: otpDoc.data.name,
     email: otpDoc.email,
@@ -86,15 +82,17 @@ export const verifyEmailService = async (userData) => {
     isEmailVerified: true,
   });
 
-  // Delete OTP after successful verification
   await OTP.deleteOne({
     _id: otpDoc._id,
   });
+
+  const token = generateToken(user._id);
 
   return {
     success: true,
     statusCode: 201,
     message: "Email verified successfully",
+    token,
     user: {
       id: user._id,
       name: user.name,
