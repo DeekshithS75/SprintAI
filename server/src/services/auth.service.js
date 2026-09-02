@@ -100,3 +100,55 @@ export const verifyEmailService = async (userData) => {
     },
   };
 };
+
+export const loginService = async (userData) => {
+  const { email, password } = userData;
+
+  // Find user
+  const user = await User.findOne({ email });
+
+  if (!user) {
+    throw new Error("Invalid email or password");
+  }
+
+  // Check email verification
+  if (!user.isEmailVerified) {
+    throw new Error("Please verify your email first");
+  }
+
+  // Compare password
+  const isPasswordValid = await compareValue(password, user.password);
+
+  if (!isPasswordValid) {
+    throw new Error("Invalid email or password");
+  }
+
+  // Generate login OTP
+  const otp = generateOTP();
+
+  // Hash OTP before storing
+  const hashedOTP = await hashValue(otp);
+
+  // Remove previous login OTPs
+  await OTP.deleteMany({
+    email,
+    purpose: "LOGIN",
+  });
+
+  // Save new OTP
+  await OTP.create({
+    email,
+    otp: hashedOTP,
+    purpose: "LOGIN",
+    expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+  });
+
+  // Send OTP
+  await sendOTPEmail(email, otp);
+
+  return {
+    success: true,
+    statusCode: 200,
+    message: "Login OTP sent successfully",
+  };
+};

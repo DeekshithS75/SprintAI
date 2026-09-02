@@ -18,3 +18,9 @@ export const verifyEmailValidation = [
     .isLength({ min: 6, max: 6 })
     .withMessage("OTP must be 6 digits"),
 ];
+
+export const loginValidation = [
+  body("email").trim().isEmail().withMessage("Invalid email"),
+
+  body("password").notEmpty().withMessage("Password is required"),
+];
