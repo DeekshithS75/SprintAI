@@ -8,6 +8,8 @@ import { hashValue } from "../utils/hash.js";
 import { sendOTPEmail } from "./email.service.js";
 import { compareValue } from "../utils/hash.js";
 
+import { generateToken } from "../utils/jwt.js";
+
 export const registerService = async (userData) => {
   const { name, email, password } = userData;
 
@@ -150,5 +152,53 @@ export const loginService = async (userData) => {
     success: true,
     statusCode: 200,
     message: "Login OTP sent successfully",
+  };
+};
+
+export const verifyLoginOTPService = async (userData) => {
+  const { email, otp } = userData;
+
+  // Find LOGIN OTP
+  const otpDoc = await OTP.findOne({
+    email,
+    purpose: "LOGIN",
+  });
+
+  if (!otpDoc) {
+    throw new Error("OTP expired or not found");
+  }
+
+  // Compare entered OTP with hashed OTP
+  const isValidOTP = await compareValue(otp, otpDoc.otp);
+
+  if (!isValidOTP) {
+    throw new Error("Invalid OTP");
+  }
+
+  // Find user
+  const user = await User.findOne({ email });
+
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  // Delete OTP so it cannot be reused
+  await OTP.deleteOne({
+    _id: otpDoc._id,
+  });
+
+  // Generate JWT
+  const token = generateToken(user._id);
+
+  return {
+    success: true,
+    statusCode: 200,
+    message: "Login successful",
+    token,
+    user: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+    },
   };
 };
