@@ -33,3 +33,20 @@ export const verifyLoginOTPValidation = [
     .isLength({ min: 6, max: 6 })
     .withMessage("OTP must be 6 digits"),
 ];
+
+export const forgotPasswordValidation = [
+  body("email").trim().isEmail().withMessage("Invalid email"),
+];
+
+export const resetPasswordValidation = [
+  body("email").trim().isEmail().withMessage("Invalid email"),
+
+  body("otp")
+    .trim()
+    .isLength({ min: 6, max: 6 })
+    .withMessage("OTP must be 6 digits"),
+
+  body("newPassword")
+    .isLength({ min: 6 })
+    .withMessage("Password must be at least 6 characters"),
+];

@@ -202,3 +202,90 @@ export const verifyLoginOTPService = async (userData) => {
     },
   };
 };
+
+export const forgotPasswordService = async (userData) => {
+  const { email } = userData;
+
+  // Find user
+  const user = await User.findOne({ email });
+
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  // Remove previous reset OTPs
+  await OTP.deleteMany({
+    email,
+    purpose: "RESET_PASSWORD",
+  });
+
+  // Generate OTP
+  const otp = generateOTP();
+
+  // Hash OTP before storing
+  const hashedOTP = await hashValue(otp);
+
+  // Save OTP
+  await OTP.create({
+    email,
+    otp: hashedOTP,
+    purpose: "RESET_PASSWORD",
+    expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+  });
+
+  // Send OTP
+  await sendOTPEmail(email, otp);
+
+  return {
+    success: true,
+    statusCode: 200,
+    message: "Password reset OTP sent successfully",
+  };
+};
+
+export const resetPasswordService = async (userData) => {
+  const { email, otp, newPassword } = userData;
+
+  // Find reset OTP
+  const otpDoc = await OTP.findOne({
+    email,
+    purpose: "RESET_PASSWORD",
+  });
+
+  if (!otpDoc) {
+    throw new Error("OTP expired or not found");
+  }
+
+  // Verify OTP
+  const isValidOTP = await compareValue(otp, otpDoc.otp);
+
+  if (!isValidOTP) {
+    throw new Error("Invalid OTP");
+  }
+
+  // Find user
+  const user = await User.findOne({ email });
+
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  // Hash new password
+  const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+  // Update password
+  user.password = hashedPassword;
+
+  await user.save();
+
+  // Delete OTP
+  await OTP.deleteOne({
+    _id: otpDoc._id,
+  });
+
+  return {
+    success: true,
+    statusCode: 200,
+    message: "Password reset successfully",
+  };
+};
