@@ -29,3 +29,20 @@ export const getProjectsService = async (userId) => {
     projects,
   };
 };
+
+export const getProjectService = async (projectId, userId) => {
+  const project = await Project.findOne({
+    _id: projectId,
+    owner: userId,
+  });
+
+  if (!project) {
+    throw new Error("Project not found");
+  }
+
+  return {
+    success: true,
+    statusCode: 200,
+    project,
+  };
+};
