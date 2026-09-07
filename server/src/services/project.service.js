@@ -17,3 +17,15 @@ export const createProjectService = async (projectData, userId) => {
     project,
   };
 };
+
+export const getProjectsService = async (userId) => {
+  const projects = await Project.find({
+    owner: userId,
+  }).sort({ createdAt: -1 });
+
+  return {
+    success: true,
+    statusCode: 200,
+    projects,
+  };
+};
