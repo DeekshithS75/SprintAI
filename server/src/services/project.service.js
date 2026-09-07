@@ -47,17 +47,50 @@ export const getProjectService = async (projectId, userId) => {
   };
 };
 
-export const updateProjectValidation = [
-  body("name")
-    .optional()
-    .trim()
-    .notEmpty()
-    .withMessage("Project name cannot be empty"),
+export const updateProjectService = async (projectId, userId, projectData) => {
+  const { name, description, status } = projectData;
 
-  body("description").optional().trim(),
+  const project = await Project.findOneAndUpdate(
+    {
+      _id: projectId,
+      owner: userId,
+    },
+    {
+      name,
+      description,
+      status,
+    },
+    {
+      new: true,
+      runValidators: true,
+    },
+  );
 
-  body("status")
-    .optional()
-    .isIn(["PLANNING", "ACTIVE", "COMPLETED"])
-    .withMessage("Invalid project status"),
-];
+  if (!project) {
+    throw new Error("Project not found");
+  }
+
+  return {
+    success: true,
+    statusCode: 200,
+    message: "Project updated successfully",
+    project,
+  };
+};
+
+export const deleteProjectService = async (projectId, userId) => {
+  const project = await Project.findOneAndDelete({
+    _id: projectId,
+    owner: userId,
+  });
+
+  if (!project) {
+    throw new Error("Project not found");
+  }
+
+  return {
+    success: true,
+    statusCode: 200,
+    message: "Project deleted successfully",
+  };
+};
