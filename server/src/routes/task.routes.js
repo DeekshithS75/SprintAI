@@ -1,7 +1,6 @@
 import express from "express";
 
-import { createTask } from "../controllers/task.controller.js";
-
+import { createTask, getTasks } from "../controllers/task.controller.js";
 import { authenticateUser } from "../middleware/auth.middleware.js";
 
 import { createTaskValidation } from "../validations/task.validation.js";
@@ -14,5 +13,7 @@ router.post(
   createTaskValidation,
   createTask,
 );
+
+router.get("/projects/:projectId/tasks", authenticateUser, getTasks);
 
 export default router;
