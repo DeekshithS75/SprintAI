@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../services/api";
-
+import CreateTask from "../components/CreateTask";
 function ProjectDetails() {
   const { projectId } = useParams();
   const navigate = useNavigate();
@@ -88,7 +88,10 @@ function ProjectDetails() {
               </p>
             </div>
 
-            <button className="rounded-lg bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-700">
+            <button
+              onClick={() => setShowCreateTask(true)}
+              className="bg-blue-600 hover:bg-blue-700 px-5 py-3 rounded-lg font-semibold transition"
+            >
               + New Task
             </button>
           </div>
@@ -133,6 +136,15 @@ function ProjectDetails() {
           )}
         </div>
       </main>
+      {showCreateTask && (
+        <CreateTask
+          projectId={projectId}
+          onTaskCreated={(task) => {
+            setTasks((currentTasks) => [task, ...currentTasks]);
+          }}
+          onClose={() => setShowCreateTask(false)}
+        />
+      )}
     </div>
   );
 }
