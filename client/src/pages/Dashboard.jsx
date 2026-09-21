@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
+import CreateProject from "../components/CreateProject";
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -8,6 +9,7 @@ function Dashboard() {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showCreateProject, setShowCreateProject] = useState(false);
 
   const fetchProjects = async () => {
     try {
@@ -55,7 +57,10 @@ function Dashboard() {
             </p>
           </div>
 
-          <button className="rounded-lg bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-700">
+          <button
+            onClick={() => setShowCreateProject(true)}
+            className="rounded-lg bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-700"
+          >
             + New Project
           </button>
         </div>
@@ -108,6 +113,14 @@ function Dashboard() {
           </div>
         )}
       </main>
+      {showCreateProject && (
+        <CreateProject
+          onProjectCreated={(project) => {
+            setProjects((currentProjects) => [project, ...currentProjects]);
+          }}
+          onClose={() => setShowCreateProject(false)}
+        />
+      )}
     </div>
   );
 }
