@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import CreateProject from "../components/CreateProject";
+import EditProject from "../components/EditProject";
+import getErrorMessage from "../utils/getErrorMessage";
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -10,26 +12,66 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showCreateProject, setShowCreateProject] = useState(false);
-
-  const fetchProjects = async () => {
-    try {
-      const response = await api.get("/projects");
-
-      setProjects(response.data.projects);
-    } catch (error) {
-      setError(error.response?.data?.message || "Failed to load projects");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [editingProject, setEditingProject] = useState(null);
+  const [deletingProjectId, setDeletingProjectId] = useState("");
 
   useEffect(() => {
+    let isMounted = true;
+
+    const fetchProjects = async () => {
+      try {
+        const response = await api.get("/projects");
+
+        if (isMounted) {
+          setProjects(response.data.projects);
+        }
+      } catch (error) {
+        if (isMounted) {
+          setError(getErrorMessage(error, "Failed to load projects"));
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
     fetchProjects();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const handleLogout = () => {
     localStorage.removeItem("token");
     navigate("/login");
+  };
+
+  const handleDeleteProject = async (project) => {
+    const confirmed = window.confirm(
+      `Delete "${project.name}" and all of its tasks?`,
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setError("");
+    setDeletingProjectId(project._id);
+
+    try {
+      await api.delete(`/projects/${project._id}`);
+      setProjects((currentProjects) =>
+        currentProjects.filter((currentProject) => {
+          return currentProject._id !== project._id;
+        }),
+      );
+    } catch (error) {
+      setError(getErrorMessage(error, "Failed to delete project"));
+    } finally {
+      setDeletingProjectId("");
+    }
   };
 
   return (
@@ -86,10 +128,7 @@ function Dashboard() {
         {!loading && !error && projects.length > 0 && (
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((project) => (
-              <div
-                key={project._id}
-                className="rounded-2xl border border-gray-800 bg-gray-900 p-6"
-              >
+              <div key={project._id} className="rounded-lg border border-gray-800 bg-gray-900 p-6">
                 <div className="flex items-start justify-between">
                   <h3 className="text-xl font-semibold">{project.name}</h3>
 
@@ -102,12 +141,31 @@ function Dashboard() {
                   {project.description || "No description"}
                 </p>
 
-                <button
-                  onClick={() => navigate(`/projects/${project._id}`)}
-                  className="mt-6 text-sm font-medium text-blue-400 hover:text-blue-300"
-                >
-                  View Project →
-                </button>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <button
+                    onClick={() => navigate(`/projects/${project._id}`)}
+                    className="rounded-lg bg-gray-800 px-3 py-2 text-sm font-medium text-blue-400 hover:bg-gray-700 hover:text-blue-300"
+                  >
+                    View
+                  </button>
+
+                  <button
+                    onClick={() => setEditingProject(project)}
+                    className="rounded-lg bg-gray-800 px-3 py-2 text-sm font-medium text-gray-200 hover:bg-gray-700"
+                  >
+                    Edit
+                  </button>
+
+                  <button
+                    onClick={() => handleDeleteProject(project)}
+                    disabled={deletingProjectId === project._id}
+                    className="rounded-lg bg-red-600/20 px-3 py-2 text-sm font-medium text-red-300 hover:bg-red-600/30 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {deletingProjectId === project._id
+                      ? "Deleting..."
+                      : "Delete"}
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -119,6 +177,19 @@ function Dashboard() {
             setProjects((currentProjects) => [project, ...currentProjects]);
           }}
           onClose={() => setShowCreateProject(false)}
+        />
+      )}
+      {editingProject && (
+        <EditProject
+          project={editingProject}
+          onProjectUpdated={(updatedProject) => {
+            setProjects((currentProjects) =>
+              currentProjects.map((project) =>
+                project._id === updatedProject._id ? updatedProject : project,
+              ),
+            );
+          }}
+          onClose={() => setEditingProject(null)}
         />
       )}
     </div>
