@@ -14,6 +14,7 @@ import {
   createTaskValidation,
   updateTaskValidation,
 } from "../validations/task.validation.js";
+import { handleValidationErrors } from "../middleware/validate.middleware.js";
 
 const router = express.Router();
 
@@ -22,6 +23,7 @@ router.post(
   "/projects/:projectId/tasks",
   authenticateUser,
   createTaskValidation,
+  handleValidationErrors,
   createTask,
 );
 
@@ -32,7 +34,13 @@ router.get("/projects/:projectId/tasks", authenticateUser, getTasks);
 router.get("/tasks/:id", authenticateUser, getTask);
 
 // UPDATE TASK
-router.patch("/tasks/:id", authenticateUser, updateTaskValidation, updateTask);
+router.patch(
+  "/tasks/:id",
+  authenticateUser,
+  updateTaskValidation,
+  handleValidationErrors,
+  updateTask,
+);
 
 // DELETE TASK
 router.delete("/tasks/:id", authenticateUser, deleteTask);

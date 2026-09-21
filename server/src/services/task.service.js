@@ -1,6 +1,15 @@
 import Task from "../models/task.model.js";
 import Project from "../models/project.model.js";
 
+const buildUpdateData = (data, fields) =>
+  fields.reduce((updateData, field) => {
+    if (data[field] !== undefined) {
+      updateData[field] = data[field];
+    }
+
+    return updateData;
+  }, {});
+
 // CREATE
 export const createTaskService = async (projectId, userId, taskData) => {
   const { title, description, status, priority } = taskData;
@@ -74,19 +83,19 @@ export const getTaskService = async (taskId, userId) => {
 
 // UPDATE
 export const updateTaskService = async (taskId, userId, taskData) => {
-  const { title, description, status, priority } = taskData;
+  const updateData = buildUpdateData(taskData, [
+    "title",
+    "description",
+    "status",
+    "priority",
+  ]);
 
   const task = await Task.findOneAndUpdate(
     {
       _id: taskId,
       owner: userId,
     },
-    {
-      title,
-      description,
-      status,
-      priority,
-    },
+    updateData,
     {
       new: true,
       runValidators: true,

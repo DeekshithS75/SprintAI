@@ -17,19 +17,40 @@ import {
   forgotPasswordValidation,
   resetPasswordValidation,
 } from "../validations/auth.validation.js";
+import { handleValidationErrors } from "../middleware/validate.middleware.js";
 
 const router = express.Router();
 
-router.post("/register", registerValidation, registerUser);
+router.post("/register", registerValidation, handleValidationErrors, registerUser);
 
-router.post("/verify-email", verifyEmailValidation, verifyEmail);
+router.post(
+  "/verify-email",
+  verifyEmailValidation,
+  handleValidationErrors,
+  verifyEmail,
+);
 
-router.post("/login", loginValidation, loginUser);
+router.post("/login", loginValidation, handleValidationErrors, loginUser);
 
-router.post("/verify-login-otp", verifyLoginOTPValidation, verifyLoginOTP);
+router.post(
+  "/verify-login-otp",
+  verifyLoginOTPValidation,
+  handleValidationErrors,
+  verifyLoginOTP,
+);
 
-router.post("/forgot-password", forgotPasswordValidation, forgotPassword);
+router.post(
+  "/forgot-password",
+  forgotPasswordValidation,
+  handleValidationErrors,
+  forgotPassword,
+);
 
-router.post("/reset-password", resetPasswordValidation, resetPassword);
+router.post(
+  "/reset-password",
+  resetPasswordValidation,
+  handleValidationErrors,
+  resetPassword,
+);
 
 export default router;

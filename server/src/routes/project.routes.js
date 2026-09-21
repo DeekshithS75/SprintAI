@@ -14,12 +14,25 @@ import {
   createProjectValidation,
   updateProjectValidation,
 } from "../validations/project.validation.js";
+import { handleValidationErrors } from "../middleware/validate.middleware.js";
 
 const router = express.Router();
 
-router.post("/", authenticateUser, createProjectValidation, createProject);
+router.post(
+  "/",
+  authenticateUser,
+  createProjectValidation,
+  handleValidationErrors,
+  createProject,
+);
 router.get("/", authenticateUser, getProjects);
 router.get("/:id", authenticateUser, getProject);
-router.patch("/:id", authenticateUser, updateProjectValidation, updateProject);
+router.patch(
+  "/:id",
+  authenticateUser,
+  updateProjectValidation,
+  handleValidationErrors,
+  updateProject,
+);
 router.delete("/:id", authenticateUser, deleteProject);
 export default router;

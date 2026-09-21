@@ -1,4 +1,14 @@
 import Project from "../models/project.model.js";
+import Task from "../models/task.model.js";
+
+const buildUpdateData = (data, fields) =>
+  fields.reduce((updateData, field) => {
+    if (data[field] !== undefined) {
+      updateData[field] = data[field];
+    }
+
+    return updateData;
+  }, {});
 
 export const createProjectService = async (projectData, userId) => {
   const { name, description, status } = projectData;
@@ -48,18 +58,18 @@ export const getProjectService = async (projectId, userId) => {
 };
 
 export const updateProjectService = async (projectId, userId, projectData) => {
-  const { name, description, status } = projectData;
+  const updateData = buildUpdateData(projectData, [
+    "name",
+    "description",
+    "status",
+  ]);
 
   const project = await Project.findOneAndUpdate(
     {
       _id: projectId,
       owner: userId,
     },
-    {
-      name,
-      description,
-      status,
-    },
+    updateData,
     {
       new: true,
       runValidators: true,
@@ -69,6 +79,11 @@ export const updateProjectService = async (projectId, userId, projectData) => {
   if (!project) {
     throw new Error("Project not found");
   }
+
+  await Task.deleteMany({
+    project: projectId,
+    owner: userId,
+  });
 
   return {
     success: true,
