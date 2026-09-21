@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
+import getErrorMessage from "../utils/getErrorMessage";
 
 function Register() {
   const navigate = useNavigate();
@@ -12,6 +13,7 @@ function Register() {
   });
 
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -24,9 +26,10 @@ function Register() {
     e.preventDefault();
 
     setError("");
+    setLoading(true);
 
     try {
-      const response = await api.post("/auth/register", formData);
+      await api.post("/auth/register", formData);
 
       navigate("/verify-email", {
         state: {
@@ -34,7 +37,9 @@ function Register() {
         },
       });
     } catch (error) {
-      setError(error.response?.data?.message || "Registration failed");
+      setError(getErrorMessage(error, "Registration failed"));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -93,9 +98,10 @@ function Register() {
 
           <button
             type="submit"
-            className="w-full rounded-lg bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700"
+            disabled={loading}
+            className="w-full rounded-lg bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Create Account
+            {loading ? "Sending OTP..." : "Create Account"}
           </button>
         </form>
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
+import getErrorMessage from "../utils/getErrorMessage";
 
 function ForgotPassword() {
   const navigate = useNavigate();
@@ -22,7 +23,7 @@ function ForgotPassword() {
         state: { email },
       });
     } catch (error) {
-      setError(error.response?.data?.message || "Failed to send reset OTP");
+      setError(getErrorMessage(error, "Failed to send reset OTP"));
     } finally {
       setLoading(false);
     }

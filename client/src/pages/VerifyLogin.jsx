@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import api from "../services/api";
+import getErrorMessage from "../utils/getErrorMessage";
 
 function VerifyLogin() {
   const location = useLocation();
@@ -10,11 +11,13 @@ function VerifyLogin() {
 
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     setError("");
+    setLoading(true);
 
     try {
       const response = await api.post("/auth/verify-login-otp", {
@@ -26,7 +29,9 @@ function VerifyLogin() {
 
       navigate("/dashboard");
     } catch (error) {
-      setError(error.response?.data?.message || "Invalid OTP");
+      setError(getErrorMessage(error, "Invalid OTP"));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -57,9 +62,10 @@ function VerifyLogin() {
 
           <button
             type="submit"
-            className="w-full rounded-lg bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700"
+            disabled={loading}
+            className="w-full rounded-lg bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Verify & Login
+            {loading ? "Verifying..." : "Verify & Login"}
           </button>
         </form>
       </div>

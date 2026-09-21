@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
+import getErrorMessage from "../utils/getErrorMessage";
 
 function Login() {
   const navigate = useNavigate();
@@ -11,6 +12,7 @@ function Login() {
   });
 
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -23,6 +25,7 @@ function Login() {
     e.preventDefault();
 
     setError("");
+    setLoading(true);
 
     try {
       await api.post("/auth/login", formData);
@@ -33,7 +36,9 @@ function Login() {
         },
       });
     } catch (error) {
-      setError(error.response?.data?.message || "Login failed");
+      setError(getErrorMessage(error, "Login failed"));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -79,9 +84,10 @@ function Login() {
 
           <button
             type="submit"
-            className="w-full rounded-lg bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700"
+            disabled={loading}
+            className="w-full rounded-lg bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Login
+            {loading ? "Sending OTP..." : "Login"}
           </button>
         </form>
 
