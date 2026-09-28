@@ -5,6 +5,8 @@ import CreateTask from "../components/CreateTask";
 import EditProject from "../components/EditProject";
 import EditTask from "../components/EditTask";
 import getErrorMessage from "../utils/getErrorMessage";
+import { generateAITasks } from "../services/api";
+
 function ProjectDetails() {
   const { projectId } = useParams();
   const navigate = useNavigate();
@@ -20,6 +22,11 @@ function ProjectDetails() {
   const [editingTask, setEditingTask] = useState(null);
   const [deletingTaskId, setDeletingTaskId] = useState("");
   const [deletingProject, setDeletingProject] = useState(false);
+  const [aiTasks, setAiTasks] = useState([]);
+  const [showAITasks, setShowAITasks] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [selectedAITasks, setSelectedAITasks] = useState([]);
+  const [addingAITasks, setAddingAITasks] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -116,6 +123,83 @@ function ProjectDetails() {
     }
   };
 
+  const handleGenerateAITasks = async () => {
+    setActionError("");
+
+    try {
+      setAiLoading(true);
+
+      const data = await generateAITasks(projectId);
+
+      setAiTasks(data.tasks || []);
+      setSelectedAITasks(data.tasks || []);
+      setShowAITasks(true);
+    } catch (error) {
+      setActionError(getErrorMessage(error, "Failed to generate AI tasks"));
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleToggleAITask = (task) => {
+    setSelectedAITasks((currentTasks) => {
+      const exists = currentTasks.some(
+        (selectedTask) => selectedTask.title === task.title,
+      );
+
+      if (exists) {
+        return currentTasks.filter(
+          (selectedTask) => selectedTask.title !== task.title,
+        );
+      }
+
+      return [...currentTasks, task];
+    });
+  };
+
+  const handleToggleAllAITasks = () => {
+    if (selectedAITasks.length === aiTasks.length) {
+      setSelectedAITasks([]);
+      return;
+    }
+
+    setSelectedAITasks(aiTasks);
+  };
+
+  const handleAddSelectedAITasks = async () => {
+    if (selectedAITasks.length === 0) {
+      setActionError("Select at least one AI task");
+      return;
+    }
+
+    setActionError("");
+    setAddingAITasks(true);
+
+    try {
+      const createdTasks = [];
+
+      for (const task of selectedAITasks) {
+        const response = await api.post(`/projects/${projectId}/tasks`, {
+          title: task.title,
+          description: task.description,
+          priority: task.priority,
+        });
+
+        createdTasks.push(response.data.task);
+      }
+
+      setTasks((currentTasks) => [...createdTasks, ...currentTasks]);
+
+      setAiTasks([]);
+      setSelectedAITasks([]);
+      setShowAITasks(false);
+    } catch (error) {
+      setActionError(getErrorMessage(error, "Failed to add AI tasks"));
+    } finally {
+      setAddingAITasks(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-950 p-8 text-gray-400">
@@ -180,7 +264,7 @@ function ProjectDetails() {
         </div>
 
         <div className="mt-10">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-2xl font-bold">Tasks</h2>
 
@@ -189,18 +273,141 @@ function ProjectDetails() {
               </p>
             </div>
 
-            <button
-              onClick={() => setShowCreateTask(true)}
-              className="rounded-lg bg-blue-600 px-5 py-3 font-semibold transition hover:bg-blue-700"
-            >
-              + New Task
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button
+                onClick={handleGenerateAITasks}
+                disabled={aiLoading}
+                className="rounded-lg bg-purple-600 px-5 py-3 font-semibold transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {aiLoading ? "Generating..." : "✨ Generate Tasks with AI"}
+              </button>
+
+              <button
+                onClick={() => setShowCreateTask(true)}
+                className="rounded-lg bg-blue-600 px-5 py-3 font-semibold transition hover:bg-blue-700"
+              >
+                + New Task
+              </button>
+            </div>
           </div>
 
           {actionError && (
             <p className="mt-6 rounded-lg bg-red-500/10 p-4 text-red-400">
               {actionError}
             </p>
+          )}
+
+          {showAITasks && (
+            <div className="mt-6 rounded-2xl border border-purple-500/30 bg-gray-900 p-6">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-xl font-bold">✨ AI Suggested Tasks</h2>
+
+                  <p className="mt-1 text-sm text-gray-400">
+                    Review the suggestions and select the tasks you want to add.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => {
+                    setShowAITasks(false);
+                    setSelectedAITasks([]);
+                  }}
+                  className="text-gray-400 hover:text-white"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                <button
+                  onClick={handleToggleAllAITasks}
+                  className="text-sm font-medium text-purple-400 hover:text-purple-300"
+                >
+                  {selectedAITasks.length === aiTasks.length
+                    ? "Deselect All"
+                    : "Select All"}
+                </button>
+
+                <span className="text-sm text-gray-400">
+                  {selectedAITasks.length} of {aiTasks.length} selected
+                </span>
+              </div>
+
+              <div className="mt-5 space-y-3">
+                {aiTasks.map((task, index) => {
+                  const isSelected = selectedAITasks.some(
+                    (selectedTask) => selectedTask.title === task.title,
+                  );
+
+                  return (
+                    <div
+                      key={`${task.title}-${index}`}
+                      className={`rounded-xl border p-4 transition ${
+                        isSelected
+                          ? "border-purple-500/50 bg-purple-500/5"
+                          : "border-gray-800 bg-gray-950"
+                      }`}
+                    >
+                      <label className="flex cursor-pointer gap-4">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleToggleAITask(task)}
+                          className="mt-1 h-5 w-5 accent-purple-600"
+                        />
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                            <h3 className="font-semibold text-white">
+                              {task.title}
+                            </h3>
+
+                            <span
+                              className={`w-fit rounded-full px-3 py-1 text-xs font-medium ${
+                                task.priority === "HIGH"
+                                  ? "bg-red-500/10 text-red-400"
+                                  : task.priority === "MEDIUM"
+                                    ? "bg-yellow-500/10 text-yellow-400"
+                                    : "bg-green-500/10 text-green-400"
+                              }`}
+                            >
+                              {task.priority}
+                            </span>
+                          </div>
+
+                          <p className="mt-2 text-sm text-gray-400">
+                            {task.description}
+                          </p>
+                        </div>
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
+                <button
+                  onClick={() => {
+                    setShowAITasks(false);
+                    setSelectedAITasks([]);
+                  }}
+                  className="rounded-lg bg-gray-800 px-5 py-3 text-sm font-medium text-gray-200 hover:bg-gray-700"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  onClick={handleAddSelectedAITasks}
+                  disabled={addingAITasks || selectedAITasks.length === 0}
+                  className="rounded-lg bg-purple-600 px-5 py-3 text-sm font-semibold text-white hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {addingAITasks
+                    ? "Adding Tasks..."
+                    : `Add Selected Tasks (${selectedAITasks.length})`}
+                </button>
+              </div>
+            </div>
           )}
 
           {tasks.length === 0 ? (
@@ -268,9 +475,7 @@ function ProjectDetails() {
                         disabled={deletingTaskId === task._id}
                         className="rounded-lg bg-red-600/20 px-3 py-2 text-sm font-medium text-red-300 hover:bg-red-600/30 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {deletingTaskId === task._id
-                          ? "Deleting..."
-                          : "Delete"}
+                        {deletingTaskId === task._id ? "Deleting..." : "Delete"}
                       </button>
                     </div>
                   </div>
@@ -280,6 +485,7 @@ function ProjectDetails() {
           )}
         </div>
       </main>
+
       {showCreateTask && (
         <CreateTask
           projectId={projectId}
@@ -289,6 +495,7 @@ function ProjectDetails() {
           onClose={() => setShowCreateTask(false)}
         />
       )}
+
       {showEditProject && (
         <EditProject
           project={project}
@@ -296,6 +503,7 @@ function ProjectDetails() {
           onClose={() => setShowEditProject(false)}
         />
       )}
+
       {editingTask && (
         <EditTask
           task={editingTask}

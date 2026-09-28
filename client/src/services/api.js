@@ -7,6 +7,12 @@ const api = axios.create({
   },
 });
 
+export const generateAITasks = async (projectId) => {
+  const response = await api.post(`/ai/projects/${projectId}/generate-tasks`);
+
+  return response.data;
+};
+
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
